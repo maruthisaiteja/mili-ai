@@ -1,65 +1,87 @@
-import Image from "next/image";
+"use client";
+
+import { motion as m } from "framer-motion";
+import Link from "next/link";
+import { Sparkles, MessageCircle, ShieldCheck } from "lucide-react";
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
+    <div className="container" style={{ minHeight: "100vh", paddingBottom: "4rem" }}>
+      {/* Navbar */}
+      <nav className="flex justify-between items-center" style={{ padding: "2rem 0" }}>
+        <div className="text-gradient" style={{ fontSize: "2rem", fontWeight: "bold", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+          <Sparkles fill="var(--primary)" /> mili
+        </div>
+        <div className="flex gap-4">
+          <Link href="/login" className="btn btn-primary animate-glow">Login to Chat</Link>
+        </div>
+      </nav>
+
+      {/* Hero Section */}
+      <section className="flex flex-col items-center justify-center text-center mt-8 mb-8" style={{ padding: "4rem 0" }}>
+        <m.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+        >
+          <h1 style={{ fontSize: "4.5rem", marginBottom: "1rem", maxWidth: "800px" }}>
+            Your Personalized <span className="text-gradient">AI Companion</span>
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p style={{ fontSize: "1.25rem", color: "var(--text-muted)", maxWidth: "600px", margin: "0 auto 2rem auto" }}>
+            Create your perfect virtual partner. Choose their personality, chat freely, and build a unique connection that evolves with you.
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+          <div className="flex gap-4 justify-center">
+            <Link href="/login" className="btn btn-primary" style={{ fontSize: "1.1rem", padding: "1rem 2rem" }}>
+              <MessageCircle /> Start Chatting
+            </Link>
+          </div>
+        </m.div>
+      </section>
+
+      {/* Features */}
+      <section className="grid md:grid-cols-3 gap-8 mt-12">
+        <m.div 
+          className="glass-panel text-center"
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ delay: 0.1 }}
+        >
+          <div style={{ background: "rgba(255, 75, 114, 0.1)", width: "60px", height: "60px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1rem auto" }}>
+            <Sparkles color="var(--primary)" size={30} />
+          </div>
+          <h3 style={{ fontSize: "1.5rem", marginBottom: "0.5rem" }}>Tailored Personalities</h3>
+          <p style={{ color: "var(--text-muted)" }}>Design an AI that matches your exact vibe. Be it a caring partner, a wise mentor, or a fun friend.</p>
+        </m.div>
+
+        <m.div 
+          className="glass-panel text-center"
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ delay: 0.2 }}
+        >
+          <div style={{ background: "rgba(138, 43, 226, 0.1)", width: "60px", height: "60px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1rem auto" }}>
+            <MessageCircle color="var(--secondary)" size={30} />
+          </div>
+          <h3 style={{ fontSize: "1.5rem", marginBottom: "0.5rem" }}>Endless Memory</h3>
+          <p style={{ color: "var(--text-muted)" }}>Your conversations are saved securely. Your companion remembers your past chats and grows with you.</p>
+        </m.div>
+
+        <m.div 
+          className="glass-panel text-center"
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ delay: 0.3 }}
+        >
+          <div style={{ background: "rgba(255, 255, 255, 0.1)", width: "60px", height: "60px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1rem auto" }}>
+            <ShieldCheck color="#FFFFFF" size={30} />
+          </div>
+          <h3 style={{ fontSize: "1.5rem", marginBottom: "0.5rem" }}>100% Private</h3>
+          <p style={{ color: "var(--text-muted)" }}>No judgment. Just pure, unfiltered conversations encrypted and locked to your personal account.</p>
+        </m.div>
+      </section>
     </div>
   );
 }

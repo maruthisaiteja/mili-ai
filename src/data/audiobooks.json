@@ -1,0 +1,18 @@
+[
+  {
+    "id": "book_1",
+    "title": "The Art of Conversational AI",
+    "description": "Learn the secrets of how AI companions think and learn in this engaging 1-hour session.",
+    "price": 49,
+    "audioUrl": "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
+    "cover": "https://i.pravatar.cc/400?img=1"
+  },
+  {
+    "id": "book_2",
+    "title": "Midnight Stories",
+    "description": "A collection of soothing and romantic short stories narrated by mili, perfect for late night listening.",
+    "price": 49,
+    "audioUrl": "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
+    "cover": "https://i.pravatar.cc/400?img=5"
+  }
+]
