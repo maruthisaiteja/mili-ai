@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { motion as m } from "framer-motion";
-import { Send, Plus, MessageSquare, Image as ImageIcon, Mic, Volume2, Coins, Sparkles, Trash2, LogOut, X } from "lucide-react";
+import { motion as m, AnimatePresence } from "framer-motion";
+import { Send, Plus, MessageSquare, Image as ImageIcon, Mic, Volume2, Coins, Sparkles, Trash2, LogOut, X, Phone, PhoneOff } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { auth, signOut } from "@/lib/firebase";
@@ -28,6 +28,17 @@ export default function ChatMainPage() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Calling State
+  const [isCalling, setIsCalling] = useState(false);
+  const [callDuration, setCallDuration] = useState(0);
+  const [callStatus, setCallStatus] = useState("Listening...");
+  
+  const isCallingRef = useRef(false);
+  const callStatusRef = useRef("Listening...");
+  const callRecognitionRef = useRef<any>(null);
+  const callTimerRef = useRef<any>(null);
+  const callIntervalRef = useRef<any>(null);
+
   useEffect(() => {
     const savedChats = localStorage.getItem("mili_all_chats");
     if (savedChats) {
@@ -37,6 +48,10 @@ export default function ChatMainPage() {
     }
     const savedCoins = localStorage.getItem("mili_coins");
     if (savedCoins) setCoins(parseInt(savedCoins));
+
+    return () => {
+       endCall(); // cleanup on unmount
+    };
   }, []);
 
   useEffect(() => {
@@ -67,11 +82,11 @@ export default function ChatMainPage() {
     reader.readAsDataURL(file);
   };
 
+  // --- STANDARD VOICE (TEXT CHAT) ---
   const toggleRecording = () => {
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) return alert("Your browser does not support Voice Input.");
-    
-    if (isRecording) return; // Wait for it to stop naturally or implement a manual stop
+    if (isRecording) return; 
     
     const recognition = new SpeechRecognition();
     recognition.lang = 'en-US';
@@ -90,23 +105,154 @@ export default function ChatMainPage() {
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     const voices = window.speechSynthesis.getVoices();
-    
-    // Prioritize high-quality female voices (like Google UK English Female, Microsoft Zira, or any 'Female' voice)
     let preferredVoice = voices.find(v => v.name.includes('Google UK English Female') || v.name.includes('Google US English') || v.name.includes('Zira') || v.name.includes('Female'));
-    
-    // Fallback if none of the specific names matched, just try to find anything with 'Female' or default to the first en-US voice
     if (!preferredVoice) {
       preferredVoice = voices.find(v => v.name.includes('Female')) || voices.find(v => v.lang.includes('en-US'));
     }
-    
     if (preferredVoice) utterance.voice = preferredVoice;
+    utterance.pitch = 1.2;
+    utterance.rate = 1.05;
+    window.speechSynthesis.speak(utterance);
+  };
+
+  // --- PREMIUM CALLING FEATURE ---
+  const updateCallStatus = (status: string) => {
+    setCallStatus(status);
+    callStatusRef.current = status;
+  };
+
+  const startCall = () => {
+    if (!activeChat) return;
+    if (coins < 20) {
+      alert("You need at least 20 Credits to start a premium call.");
+      router.push("/pricing");
+      return;
+    }
+
+    setCoins(prev => prev - 20); // First minute charge
+    setIsCalling(true);
+    isCallingRef.current = true;
+    setCallDuration(0);
+    updateCallStatus("Listening...");
+
+    // UI Timer
+    callTimerRef.current = setInterval(() => {
+      setCallDuration(prev => prev + 1);
+    }, 1000);
+
+    // Charge interval every 60s
+    callIntervalRef.current = setInterval(() => {
+      setCoins(prev => {
+        if (prev < 20) {
+           endCall();
+           alert("Call disconnected: Out of Credits.");
+           return prev;
+        }
+        return prev - 20;
+      });
+    }, 60000);
+
+    startCallListening();
+  };
+
+  const endCall = () => {
+    setIsCalling(false);
+    isCallingRef.current = false;
+    clearInterval(callTimerRef.current);
+    clearInterval(callIntervalRef.current);
+    if (callRecognitionRef.current) {
+      callRecognitionRef.current.stop();
+    }
+    window.speechSynthesis.cancel();
+  };
+
+  const startCallListening = () => {
+    if (!isCallingRef.current) return;
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) return;
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'en-US';
+    recognition.interimResults = false;
+    callRecognitionRef.current = recognition;
+
+    recognition.onresult = async (event: any) => {
+      const transcript = event.results[0][0].transcript;
+      if (transcript.trim() && isCallingRef.current) {
+        recognition.stop();
+        updateCallStatus("Thinking...");
+        await handleCallTranscript(transcript);
+      }
+    };
+
+    recognition.onend = () => {
+      if (isCallingRef.current && callStatusRef.current === "Listening...") {
+        try { recognition.start(); } catch(e){}
+      }
+    };
+
+    try { recognition.start(); } catch(e){}
+  };
+
+  const handleCallTranscript = async (transcript: string) => {
+    if (!activeChat || !isCallingRef.current) return;
+
+    const newUserMsg: Message = { role: "user", content: transcript };
+    const updatedMessages = [...activeChat.messages, newUserMsg];
+    const updatedChat = { ...activeChat, messages: updatedMessages, updatedAt: Date.now() };
     
-    // Slightly adjust pitch to make it sound "cute"
+    // Update local state smoothly
+    setChats(prev => prev.map(c => c.id === activeChat.id ? updatedChat : c).sort((a,b) => b.updatedAt - a.updatedAt));
+
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: updatedMessages, gender: activeChat.gender, role: activeChat.role }),
+      });
+      const data = await response.json();
+      
+      if (!isCallingRef.current) return;
+
+      if (data.text) {
+        const finalMessages = [...updatedMessages, { role: "assistant", content: data.text }];
+        setChats(prev => prev.map(c => c.id === activeChat.id ? { ...updatedChat, messages: finalMessages } : c));
+        
+        updateCallStatus("Speaking...");
+        playVoiceForCall(data.text);
+      } else {
+        updateCallStatus("Listening...");
+        startCallListening();
+      }
+    } catch (e) {
+      if (!isCallingRef.current) return;
+      updateCallStatus("Listening...");
+      startCallListening();
+    }
+  };
+
+  const playVoiceForCall = (text: string) => {
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    const voices = window.speechSynthesis.getVoices();
+    let preferredVoice = voices.find(v => v.name.includes('Google UK English Female') || v.name.includes('Google US English') || v.name.includes('Zira') || v.name.includes('Female'));
+    if (!preferredVoice) {
+      preferredVoice = voices.find(v => v.name.includes('Female')) || voices.find(v => v.lang.includes('en-US'));
+    }
+    if (preferredVoice) utterance.voice = preferredVoice;
     utterance.pitch = 1.2;
     utterance.rate = 1.05;
 
+    utterance.onend = () => {
+       if (isCallingRef.current) {
+          updateCallStatus("Listening...");
+          startCallListening();
+       }
+    };
+
     window.speechSynthesis.speak(utterance);
   };
+  // ------------------------------
 
   const createNewChatAndSend = async () => {
     if (!input.trim() && !selectedImage) return;
@@ -201,8 +347,60 @@ export default function ChatMainPage() {
     else createNewChatAndSend();
   };
 
+  const formatTime = (seconds: number) => {
+    const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+    const s = (seconds % 60).toString().padStart(2, '0');
+    return `${m}:${s}`;
+  };
+
   return (
-    <div className="flex" style={{ height: "100vh", background: "var(--bg-dark)" }}>
+    <div className="flex" style={{ height: "100vh", background: "var(--bg-dark)", position: "relative" }}>
+      {/* Premium Call Overlay */}
+      <AnimatePresence>
+        {isCalling && (
+          <m.div 
+            initial={{ opacity: 0, y: 50 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 50 }}
+            style={{
+              position: "absolute", top: 0, left: 0, right: 0, bottom: 0,
+              background: "rgba(10,10,11,0.95)", zIndex: 100,
+              display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
+              backdropFilter: "blur(20px)"
+            }}
+          >
+            <h2 className="text-gradient" style={{ fontSize: "2rem", marginBottom: "0.5rem" }}>{activeChat?.title}</h2>
+            <p style={{ color: "var(--text-muted)", fontSize: "1.2rem", marginBottom: "3rem" }}>{formatTime(callDuration)}</p>
+
+            <div style={{ position: "relative", marginBottom: "4rem" }}>
+               {callStatus === "Speaking..." && (
+                 <m.div 
+                    animate={{ scale: [1, 1.2, 1] }} 
+                    transition={{ repeat: Infinity, duration: 1.5 }}
+                    style={{ position: "absolute", top: -20, left: -20, right: -20, bottom: -20, background: "rgba(255, 75, 114, 0.2)", borderRadius: "50%", zIndex: -1 }}
+                 />
+               )}
+               <div style={{ width: "120px", height: "120px", borderRadius: "50%", background: "var(--gradient-main)", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 0 30px rgba(255,75,114,0.5)" }}>
+                  <Sparkles size={40} color="white" />
+               </div>
+            </div>
+
+            <p style={{ fontSize: "1.2rem", marginBottom: "2rem", height: "24px", color: callStatus === "Listening..." ? "var(--text-muted)" : "white" }}>
+              {callStatus}
+            </p>
+
+            <button 
+               onClick={endCall}
+               className="btn"
+               style={{ background: "#ff4b4b", color: "white", borderRadius: "50%", width: "64px", height: "64px", display: "flex", alignItems: "center", justifyContent: "center", border: "none", cursor: "pointer", boxShadow: "0 4px 15px rgba(255,75,75,0.4)" }}
+            >
+              <PhoneOff size={28} />
+            </button>
+            <p style={{ marginTop: "2rem", color: "var(--primary)", fontSize: "0.9rem" }}>Cost: 20 Credits / min</p>
+          </m.div>
+        )}
+      </AnimatePresence>
+
       {/* Sidebar */}
       <div className="glass-panel" style={{ width: "300px", borderRadius: 0, borderTop: 0, borderBottom: 0, borderLeft: 0, display: "flex", flexDirection: "column", padding: "1.5rem" }}>
         <div className="flex justify-between items-center mb-6">
@@ -267,12 +465,21 @@ export default function ChatMainPage() {
         {/* Top Bar */}
         <header className="glass-panel" style={{ padding: "1rem 2rem", borderRadius: 0, borderTop: 0, borderLeft: 0, borderRight: 0, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           {activeChatId ? (
-            <div className="flex items-center gap-3">
-              <div style={{ width: "40px", height: "40px", borderRadius: "50%", background: "var(--gradient-main)" }}></div>
-              <div>
-                <h3 style={{ fontSize: "1.1rem", margin: 0, fontWeight: "bold" }}>mili-ai <span style={{ fontSize: "0.85rem", opacity: 0.8, fontWeight: "normal" }}>({activeChat?.role})</span></h3>
-                <span style={{ fontSize: "0.8rem", color: "var(--primary)" }}>Online</span>
+            <div className="flex items-center justify-between w-full">
+              <div className="flex items-center gap-3">
+                <div style={{ width: "40px", height: "40px", borderRadius: "50%", background: "var(--gradient-main)" }}></div>
+                <div>
+                  <h3 style={{ fontSize: "1.1rem", margin: 0, fontWeight: "bold" }}>mili-ai <span style={{ fontSize: "0.85rem", opacity: 0.8, fontWeight: "normal" }}>({activeChat?.role})</span></h3>
+                  <span style={{ fontSize: "0.8rem", color: "var(--primary)" }}>Online</span>
+                </div>
               </div>
+              <button 
+                className="btn btn-outline animate-glow" 
+                onClick={startCall}
+                style={{ borderColor: "var(--primary)", color: "var(--primary)", display: "flex", alignItems: "center", gap: "0.5rem" }}
+              >
+                <Phone size={18} /> Call (-20 Coins/m)
+              </button>
             </div>
           ) : (
             <div className="flex items-center gap-4 w-full">
@@ -337,7 +544,7 @@ export default function ChatMainPage() {
               <Sparkles size={48} style={{ marginBottom: "1rem" }} />
               <h2 style={{ fontSize: "1.5rem" }}>Say hello to your new companion!</h2>
               <p>Type a message or upload an image below to start a brand new conversation.</p>
-              <p style={{ marginTop: "1rem", color: "var(--primary)" }}>Each message costs ₹5 Credits.</p>
+              <p style={{ marginTop: "1rem", color: "var(--primary)" }}>Texting costs ₹5 Credits. Live Calls cost ₹20 Credits/min.</p>
             </div>
           )}
           
