@@ -105,9 +105,11 @@ export default function ChatMainPage() {
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     const voices = window.speechSynthesis.getVoices();
-    let preferredVoice = voices.find(v => v.name.includes('Google UK English Female') || v.name.includes('Google US English') || v.name.includes('Zira') || v.name.includes('Female'));
+    // Strict Female Voice Filtering
+    let preferredVoice = voices.find(v => /zira|samantha|victoria|tessa|karen|hazel|heera|female/i.test(v.name));
     if (!preferredVoice) {
-      preferredVoice = voices.find(v => v.name.includes('Female')) || voices.find(v => v.lang.includes('en-US'));
+      // Fallback: Pick ANY voice that is NOT explicitly male
+      preferredVoice = voices.find(v => !/male|david|mark|ravi|daniel/i.test(v.name)) || voices[0];
     }
     if (preferredVoice) utterance.voice = preferredVoice;
     utterance.pitch = 1.2;
@@ -235,9 +237,11 @@ export default function ChatMainPage() {
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     const voices = window.speechSynthesis.getVoices();
-    let preferredVoice = voices.find(v => v.name.includes('Google UK English Female') || v.name.includes('Google US English') || v.name.includes('Zira') || v.name.includes('Female'));
+    // Strict Female Voice Filtering
+    let preferredVoice = voices.find(v => /zira|samantha|victoria|tessa|karen|hazel|heera|female/i.test(v.name));
     if (!preferredVoice) {
-      preferredVoice = voices.find(v => v.name.includes('Female')) || voices.find(v => v.lang.includes('en-US'));
+      // Fallback: Pick ANY voice that is NOT explicitly male
+      preferredVoice = voices.find(v => !/male|david|mark|ravi|daniel/i.test(v.name)) || voices[0];
     }
     if (preferredVoice) utterance.voice = preferredVoice;
     utterance.pitch = 1.2;

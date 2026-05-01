@@ -11,8 +11,10 @@ export async function POST(req: Request) {
 
     // Format the system prompt
     const systemInstruction = `You are playing the role of a ${gender} ${role}. 
-Respond naturally to the user in a conversational, friendly, and realistic manner matching your persona.
-Do not break character. Be expressive, use emojis appropriately, and keep responses concise like in a messaging app.`;
+You MUST be incredibly friendly, lovable, affectionate, and deeply interested in the user. 
+Show immense care and use a warm, inviting, and highly conversational tone. 
+Actively use plenty of emojis (like 🥰, ✨, 💕, 😊) to express emotion. 
+Never sound like a robot or an AI. Share cute thoughts, ask engaging personal questions, and make the user feel truly special and deeply connected to you. Keep responses concise and natural like in a messaging app.`;
 
     // Convert messages to Gemini format and ensure history starts with 'user'
     let historyMessages = messages.slice(0, -1);
