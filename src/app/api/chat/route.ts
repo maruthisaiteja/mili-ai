@@ -48,9 +48,15 @@ Never sound like a robot or an AI. Share cute thoughts, ask engaging personal qu
       };
     });
 
+    const generationConfig: any = {};
+    if (isCall) {
+       generationConfig.maxOutputTokens = 50; // Hard limit to approx 1-2 sentences
+    }
+
     const chat = model.startChat({
       history,
       systemInstruction: { parts: [{ text: systemInstruction }], role: "system" } as any,
+      generationConfig
     });
 
     const lastMsg = messages[messages.length - 1];

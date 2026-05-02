@@ -112,14 +112,15 @@ export default function ChatMainPage() {
     // Aggressive Female Voice Search
     const getFemaleVoice = () => {
       // 1. Explicitly check for known good female voices
-      let v = voices.find(v => /zira|samantha|victoria|karen|tessa|hazel|heera/i.test(v.name));
+      let v = voices.find(v => /zira|samantha|victoria|karen|tessa|hazel|heera|google uk english female|google us english/i.test(v.name));
       if (v) return v;
       // 2. Look for the word "female" or "woman"
-      v = voices.find(v => /female|woman|girl/i.test(v.name) || /female|woman|girl/i.test(v.voiceURI));
+      v = voices.find(v => /female|woman|girl/i.test(v.name) || (v.voiceURI && /female|woman|girl/i.test(v.voiceURI)));
       if (v) return v;
-      // 3. Filter out all known male names/terms, and grab an English one (preferably not the first index since 0 is usually David)
+      // 3. Filter out all known male names/terms, and grab an English one
       const nonMale = voices.filter(v => !/male|man|boy|david|mark|ravi|daniel/i.test(v.name) && v.lang.startsWith('en'));
-      return nonMale.length > 1 ? nonMale[nonMale.length - 1] : nonMale[0];
+      if (nonMale.length > 0) return nonMale.length > 1 ? nonMale[1] : nonMale[0];
+      return voices[0];
     };
     
     let preferredVoice = getFemaleVoice();
@@ -253,14 +254,15 @@ export default function ChatMainPage() {
     // Aggressive Female Voice Search
     const getFemaleVoice = () => {
       // 1. Explicitly check for known good female voices
-      let v = voices.find(v => /zira|samantha|victoria|karen|tessa|hazel|heera/i.test(v.name));
+      let v = voices.find(v => /zira|samantha|victoria|karen|tessa|hazel|heera|google uk english female|google us english/i.test(v.name));
       if (v) return v;
       // 2. Look for the word "female" or "woman"
-      v = voices.find(v => /female|woman|girl/i.test(v.name) || /female|woman|girl/i.test(v.voiceURI));
+      v = voices.find(v => /female|woman|girl/i.test(v.name) || (v.voiceURI && /female|woman|girl/i.test(v.voiceURI)));
       if (v) return v;
-      // 3. Filter out all known male names/terms, and grab an English one (preferably not the first index since 0 is usually David)
+      // 3. Filter out all known male names/terms, and grab an English one
       const nonMale = voices.filter(v => !/male|man|boy|david|mark|ravi|daniel/i.test(v.name) && v.lang.startsWith('en'));
-      return nonMale.length > 1 ? nonMale[nonMale.length - 1] : nonMale[0];
+      if (nonMale.length > 0) return nonMale.length > 1 ? nonMale[1] : nonMale[0];
+      return voices[0];
     };
     
     let preferredVoice = getFemaleVoice();
