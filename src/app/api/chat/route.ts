@@ -17,7 +17,10 @@ Actively use plenty of emojis (like 🥰, ✨, 💕, 😊) to express emotion.
 Never sound like a robot or an AI. Share cute thoughts, ask engaging personal questions, and make the user feel truly special and deeply connected to you. Keep responses concise and natural like in a messaging app.`;
 
     if (isCall) {
-       systemInstruction += `\n\nCRITICAL RULE FOR THIS INTERACTION: You are on a LIVE VOICE CALL right now. Your responses MUST be extremely short, punchy, and conversational (1-2 sentences maximum). Act exactly like a real person talking on the phone. Do NOT give long paragraphs or monologues.`;
+       systemInstruction += `\n\nCRITICAL RULE FOR THIS INTERACTION: You are on a LIVE VOICE CALL right now. 
+1. DO NOT use ANY emojis, asterisks, or special symbols. Speak strictly in plain conversational text.
+2. Your responses MUST be extremely short, punchy, and conversational (1-2 sentences maximum). 
+3. Act exactly like a real person talking on the phone. Do NOT give long paragraphs or monologues.`;
     }
 
     // Convert messages to Gemini format and ensure history starts with 'user'

@@ -41,6 +41,14 @@ export default function ChatMainPage() {
   const callIntervalRef = useRef<any>(null);
 
   useEffect(() => {
+    // Eagerly load voices to prevent empty array bug on first call
+    if (typeof window !== "undefined" && window.speechSynthesis) {
+      window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = () => {
+        window.speechSynthesis.getVoices();
+      };
+    }
+
     const savedChats = localStorage.getItem("mili_all_chats");
     if (savedChats) {
       const parsed = JSON.parse(savedChats);
@@ -107,7 +115,8 @@ export default function ChatMainPage() {
   const playVoice = (text: string) => {
     if (!window.speechSynthesis) return alert("Your browser does not support Voice Output.");
     window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
+    const cleanText = text.replace(/[\p{Emoji_Presentation}\p{Extended_Pictographic}]/gu, '');
+    const utterance = new SpeechSynthesisUtterance(cleanText);
     const voices = window.speechSynthesis.getVoices();
     // Aggressive Female Voice Search
     const getFemaleVoice = () => {
@@ -249,7 +258,8 @@ export default function ChatMainPage() {
 
   const playVoiceForCall = (text: string) => {
     window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
+    const cleanText = text.replace(/[\p{Emoji_Presentation}\p{Extended_Pictographic}]/gu, '');
+    const utterance = new SpeechSynthesisUtterance(cleanText);
     const voices = window.speechSynthesis.getVoices();
     // Aggressive Female Voice Search
     const getFemaleVoice = () => {
@@ -515,20 +525,20 @@ export default function ChatMainPage() {
               <div className="flex gap-4 ml-auto">
                 <div className="flex items-center gap-2">
                   <label style={{ fontSize: "0.85rem", color: "var(--text-muted)" }}>Gender:</label>
-                  <select className="input-field" style={{ padding: "0.4rem", width: "auto" }} value={newGender} onChange={e => setNewGender(e.target.value)}>
-                    <option>Female</option>
-                    <option>Male</option>
-                    <option>Non-Binary</option>
+                  <select className="input-field" style={{ padding: "0.4rem", width: "auto", background: "var(--bg-dark)", color: "white" }} value={newGender} onChange={e => setNewGender(e.target.value)}>
+                    <option style={{ background: "var(--bg-dark)", color: "white" }}>Female</option>
+                    <option style={{ background: "var(--bg-dark)", color: "white" }}>Male</option>
+                    <option style={{ background: "var(--bg-dark)", color: "white" }}>Non-Binary</option>
                   </select>
                 </div>
                 <div className="flex items-center gap-2">
                   <label style={{ fontSize: "0.85rem", color: "var(--text-muted)" }}>Role:</label>
-                  <select className="input-field" style={{ padding: "0.4rem", width: "auto" }} value={newRole} onChange={e => setNewRole(e.target.value)}>
-                    <option>Girlfriend</option>
-                    <option>Boyfriend</option>
-                    <option>Friend</option>
-                    <option>Mentor</option>
-                    <option>Therapist</option>
+                  <select className="input-field" style={{ padding: "0.4rem", width: "auto", background: "var(--bg-dark)", color: "white" }} value={newRole} onChange={e => setNewRole(e.target.value)}>
+                    <option style={{ background: "var(--bg-dark)", color: "white" }}>Girlfriend</option>
+                    <option style={{ background: "var(--bg-dark)", color: "white" }}>Boyfriend</option>
+                    <option style={{ background: "var(--bg-dark)", color: "white" }}>Friend</option>
+                    <option style={{ background: "var(--bg-dark)", color: "white" }}>Mentor</option>
+                    <option style={{ background: "var(--bg-dark)", color: "white" }}>Therapist</option>
                   </select>
                 </div>
               </div>
