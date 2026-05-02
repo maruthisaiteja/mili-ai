@@ -15,6 +15,7 @@ export default function ChatMainPage() {
   const [chats, setChats] = useState<ChatSession[]>([]);
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [coins, setCoins] = useState(100);
+  const [isLoaded, setIsLoaded] = useState(false);
   
   // New Chat Preferences
   const [newGender, setNewGender] = useState("Female");
@@ -48,6 +49,7 @@ export default function ChatMainPage() {
     }
     const savedCoins = localStorage.getItem("mili_coins");
     if (savedCoins) setCoins(parseInt(savedCoins));
+    setIsLoaded(true);
 
     return () => {
        endCall(); // cleanup on unmount
@@ -60,8 +62,10 @@ export default function ChatMainPage() {
   }, [chats]);
 
   useEffect(() => {
-    localStorage.setItem("mili_coins", coins.toString());
-  }, [coins]);
+    if (isLoaded) {
+      localStorage.setItem("mili_coins", coins.toString());
+    }
+  }, [coins, isLoaded]);
 
   const activeChat = chats.find(c => c.id === activeChatId);
 
@@ -219,7 +223,7 @@ export default function ChatMainPage() {
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: updatedMessages, gender: activeChat.gender, role: activeChat.role }),
+        body: JSON.stringify({ messages: updatedMessages, gender: activeChat.gender, role: activeChat.role, isCall: true }),
       });
       const data = await response.json();
       

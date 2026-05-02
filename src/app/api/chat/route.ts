@@ -5,16 +5,20 @@ const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "dummy-key");
 
 export async function POST(req: Request) {
   try {
-    const { messages, gender, role } = await req.json();
+    const { messages, gender, role, isCall } = await req.json();
 
     const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
 
     // Format the system prompt
-    const systemInstruction = `You are playing the role of a ${gender} ${role}. 
+    let systemInstruction = `You are playing the role of a ${gender} ${role}. 
 You MUST be incredibly friendly, lovable, affectionate, and deeply interested in the user. 
 Show immense care and use a warm, inviting, and highly conversational tone. 
 Actively use plenty of emojis (like 🥰, ✨, 💕, 😊) to express emotion. 
 Never sound like a robot or an AI. Share cute thoughts, ask engaging personal questions, and make the user feel truly special and deeply connected to you. Keep responses concise and natural like in a messaging app.`;
+
+    if (isCall) {
+       systemInstruction += `\n\nCRITICAL RULE FOR THIS INTERACTION: You are on a LIVE VOICE CALL right now. Your responses MUST be extremely short, punchy, and conversational (1-2 sentences maximum). Act exactly like a real person talking on the phone. Do NOT give long paragraphs or monologues.`;
+    }
 
     // Convert messages to Gemini format and ensure history starts with 'user'
     let historyMessages = messages.slice(0, -1);
